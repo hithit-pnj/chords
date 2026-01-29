@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Piano Chords</title>
+    <link rel="stylesheet" href="styles.css">
+    <!-- Tone.js CDN -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+    <!-- html2canvas pour export image -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <!-- jsPDF pour export PDF -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+</head>
+<body>
+    <!-- Header -->
+    <header>
+        <h1>Piano Chords</h1>
+        <p class="subtitle">Visualisateur d'accords interactif</p>
+    </header>
+
+    <!-- Main Layout -->
+    <div class="main-layout">
+        
+        <!-- Left Panel: Controls & Piano -->
+        <div class="left-panel">
+            
+            <!-- Note Selector -->
+            <div class="note-selector">
+                <div class="section-title">Fondamentale</div>
+                <div class="note-buttons" id="noteButtons"></div>
+            </div>
+
+            <!-- Chord Type Selector -->
+            <div class="chord-type-selector">
+                <div class="chord-type-header">
+                    <input type="text" id="chordSearch" placeholder="Rechercher un accord..." class="chord-search">
+                    <div class="current-type" id="currentType">
+                        <span class="current-type-label">Type:</span>
+                        <span class="current-type-value" id="currentTypeValue">Majeur</span>
+                    </div>
+                </div>
+                <div class="chord-categories" id="chordCategories"></div>
+                <div class="chord-types-grid" id="chordTypesGrid"></div>
+            </div>
+
+            <!-- Hidden select for compatibility -->
+            <select id="chordSelect" style="display:none"></select>
+
+            <!-- Inversion Control -->
+            <div class="controls-row">
+                <div class="control-box inversion-box">
+                    <span class="control-label">Renversement</span>
+                    <div class="inversion-control">
+                        <button class="inv-btn" id="invDown">‹</button>
+                        <span class="inv-value" id="invValue">Fond.</span>
+                        <button class="inv-btn" id="invUp">›</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Chord Display -->
+            <div class="chord-display">
+                <div class="chord-name-container">
+                    <span class="chord-name-fr" id="chordNameFr">Do</span>
+                    <span class="chord-name-us" id="chordNameUs">(C)</span>
+                    <span class="inversion-badge" id="invBadge" style="display:none"></span>
+                </div>
+                <div class="chord-notes" id="chordNotes">Do (C) - Mi (E) - Sol (G)</div>
+            </div>
+
+            <!-- Piano -->
+            <div class="piano-container">
+                <div class="piano" id="piano"></div>
+                <div class="piano-legend">
+                    <span class="legend-dot core"></span><span>Base</span>
+                    <span class="legend-dot seventh"></span><span>7ème</span>
+                    <span class="legend-dot extension"></span><span>9/11/13</span>
+                    <span class="legend-dot altered"></span><span>Altéré</span>
+                </div>
+            </div>
+
+            <!-- Action Buttons -->
+            <div class="btn-row">
+                <button class="btn" id="playBtn">▶ Jouer</button>
+                <button class="btn secondary" id="addToGrid">+ Grille</button>
+            </div>
+
+            <!-- Song Info -->
+            <div class="song-info">
+                <input type="text" id="songTitle" placeholder="Titre de la chanson..." class="song-title-input">
+                <input type="text" id="songArtist" placeholder="Artiste..." class="song-artist-input">
+            </div>
+        </div>
+
+        <!-- Right Panel: Grid & Visualization -->
+        <div class="right-panel">
+            
+            <!-- Chord Grid -->
+            <div class="chord-grid">
+                <div class="section-title">
+                    Grille d'accords
+                    <span class="chord-count" id="chordCount"></span>
+                </div>
+                <div class="grid-slots" id="gridSlots"></div>
+                <div class="grid-controls">
+                    <button class="btn secondary" id="playSequence" title="Lire la séquence">▶</button>
+                    <button class="btn secondary" id="stopSequence" title="Arrêter" style="display:none">■</button>
+                    <div class="tempo-control">
+                        <input type="number" id="tempoInput" value="120" min="40" max="300">
+                        <span class="tempo-label">BPM</span>
+                    </div>
+                    <button class="loop-toggle" id="loopToggle" title="Boucle">⟳</button>
+                    <button class="metronome-toggle" id="metronomeToggle" title="Métronome">🥁</button>
+                    <button class="btn secondary" id="clearGrid" title="Effacer">✕</button>
+                </div>
+                <!-- Indicateur de mesure -->
+                <div class="beat-indicator" id="beatIndicator">
+                    <span class="beat-dot" data-beat="1">1</span>
+                    <span class="beat-dot" data-beat="2">2</span>
+                    <span class="beat-dot" data-beat="3">3</span>
+                    <span class="beat-dot" data-beat="4">4</span>
+                </div>
+            </div>
+
+            <!-- File Controls -->
+            <div class="file-controls">
+                <button class="btn secondary small" id="saveFile" title="Sauvegarder">💾 Sauver</button>
+                <button class="btn secondary small" id="loadFile" title="Charger">📂 Charger</button>
+                <input type="file" id="fileInput" accept=".json" style="display:none">
+                <button class="btn secondary small" id="exportImage" title="Exporter en image">🖼️ Image</button>
+                <button class="btn secondary small" id="exportPDF" title="Exporter en PDF">📄 PDF</button>
+            </div>
+
+            <!-- Chromatic Circle Visualization -->
+            <div class="viz-container">
+                <div class="section-title">Cercle chromatique</div>
+                <div class="chromatic-circle" id="chromaticCircle">
+                    <svg class="circle-svg" id="arcsSvg" viewBox="0 0 260 260"></svg>
+                </div>
+                <div class="legend" id="legend"></div>
+                <div class="overlap-info" id="overlapInfo">
+                    <span class="overlap-count">0</span> note(s) commune(s)
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Lead Sheet Modal -->
+    <div class="modal" id="leadSheetModal">
+        <div class="modal-content lead-sheet-content" id="leadSheetContent">
+            <div class="modal-header">
+                <h2>Lead Sheet</h2>
+                <button class="modal-close" id="closeLeadSheet">×</button>
+            </div>
+            <div class="lead-sheet" id="leadSheet"></div>
+            <div class="modal-actions">
+                <button class="btn secondary" id="exportLeadSheetPDF">📄 Exporter PDF</button>
+                <button class="btn secondary" id="exportLeadSheetImage">🖼️ Exporter Image</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Lead Sheet Button -->
+    <div class="lead-sheet-btn-container">
+        <button class="btn" id="showLeadSheet">📋 Lead Sheet</button>
+    </div>
+
+    <!-- Footer -->
+    <footer>
+        <kbd>Espace</kbd> jouer | 
+        <kbd>←</kbd><kbd>→</kbd> renversement | 
+        <kbd>↑</kbd><kbd>↓</kbd> type d'accord | 
+        <kbd>T</kbd> recherche | 
+        <kbd>1-9</kbd> sélection rapide |
+        <kbd>Entrée</kbd> ajouter | 
+        <kbd>M</kbd> métronome |
+        <kbd>L</kbd> boucle
+    </footer>
+
+    <!-- JavaScript -->
+    <script src="app.js"></script>
+</body>
+</html>
